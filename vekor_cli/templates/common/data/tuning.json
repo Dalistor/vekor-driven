@@ -1,0 +1,7 @@
+{
+	"arena": { "half_width": 15, "half_height": 8 },
+	"match": { "seconds": 60, "goal": 25 },
+	"player": { "radius": 0.6, "speed": 8.5, "acceleration": 60, "braking": 38, "lives": 3, "safe_seconds": 1.5 },
+	"gems": { "radius": 0.5, "at_once": 3 },
+	"hunters": { "radius": 0.6, "speed": 5.6, "acceleration": 14, "first": 4, "every": 7, "most": 5, "min_distance": 7, "wake": 1.0, "spread": 2.2, "push": 9 }
+}

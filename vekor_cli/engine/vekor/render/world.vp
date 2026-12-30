@@ -1,0 +1,20 @@
+#version 140
+in highp vec4 position;      // high bytes
+in highp vec4 position_low;
+in highp vec4 normal;
+in highp vec4 color;       // 0..255
+out highp vec3 var_pos;
+out mediump vec3 var_normal;
+out mediump vec4 var_color;
+out highp vec4 var_shadow;
+uniform vs_uniforms { highp mat4 mtx_world; highp mat4 mtx_viewproj; highp mat4 mtx_shadow; };
+#include "/vekor/render/vertex.glsl"
+void main()
+{
+    vec4 p = mtx_world * vec4(place(position, position_low), 1.0);
+    var_pos = p.xyz;
+    var_normal = mat3(mtx_world) * ((normal.xyz - 128.0) / 127.0);
+    var_color = color / 255.0;
+    var_shadow = mtx_shadow * vec4(p.xyz + normalize(var_normal) * 0.04, 1.0);   // the offset avoids self-shadowing
+    gl_Position = mtx_viewproj * p;
+}

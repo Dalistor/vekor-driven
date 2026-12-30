@@ -1,0 +1,8 @@
+script: "/game/gui/hud.gui_script"
+fonts {
+  name: "label"
+  font: "/vekor/ui_font/label.font"
+}
+material: "/builtins/materials/gui.material"
+adjust_reference: ADJUST_REFERENCE_PARENT
+max_nodes: 256

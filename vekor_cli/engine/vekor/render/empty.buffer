@@ -1,0 +1,1 @@
+[{"name": "position", "type": "uint8", "count": 4, "data": [0,0,0,0,0,0,0,0,0,0,0,0]}, {"name": "position_low", "type": "uint8", "count": 4, "data": [0,0,0,0,0,0,0,0,0,0,0,0]}, {"name": "normal", "type": "uint8", "count": 4, "data": [0,0,0,0,0,0,0,0,0,0,0,0]}, {"name": "color", "type": "uint8", "count": 4, "data": [0,0,0,0,0,0,0,0,0,0,0,0]}]

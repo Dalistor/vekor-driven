@@ -1,0 +1,17 @@
+{
+	"hud.score": "Gems {score}/{goal}",
+	"hud.time": "{time}",
+	"hud.lives": "Lives {lives}",
+	"screen.menu.title": "{{TITLE}}",
+	"screen.menu.body": "Collect {goal} gems in {seconds} seconds.\nKeep away from the hunters.",
+	"screen.menu.hint": "Arrows, WASD or gamepad · Enter to start",
+	"screen.paused.title": "Paused",
+	"screen.paused.body": "{score} of {goal} gems",
+	"screen.paused.hint": "Esc or Enter to continue",
+	"screen.won.title": "You won!",
+	"screen.won.body": "{goal} gems in {time} s",
+	"screen.won.hint": "Enter to play again",
+	"screen.lost.title": "Game over",
+	"screen.lost.body": "{score} of {goal} gems",
+	"screen.lost.hint": "Enter to try again"
+}

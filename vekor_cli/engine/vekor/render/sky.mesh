@@ -1,0 +1,4 @@
+material: "/vekor/render/sky.material"
+vertices: "/vekor/render/sky.buffer"
+primitive_type: PRIMITIVE_TRIANGLES
+position_stream: "position"

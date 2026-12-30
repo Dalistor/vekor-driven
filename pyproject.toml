@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vekor-driven"
+version = "0.1.0"
+description = "Harness para criar jogos com IA sobre o motor Defold"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+vekor = "vekor_cli.cli:main"
+
+[tool.setuptools]
+packages = ["vekor_cli"]
+include-package-data = true
+
+[tool.setuptools.package-data]
+vekor_cli = ["lua/*", "engine/**/*", "templates/**/*", "templates/**/.*", "skills/**/*"]

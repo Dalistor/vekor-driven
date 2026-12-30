@@ -1,0 +1,17 @@
+{
+	"hud.score": "Cristais {score}/{goal}",
+	"hud.time": "{time}",
+	"hud.lives": "Vidas {lives}",
+	"screen.menu.title": "{{TITLE}}",
+	"screen.menu.body": "Pegue {goal} cristais em {seconds} segundos.\nFuja dos caçadores.",
+	"screen.menu.hint": "Setas, WASD ou controle · Enter para começar",
+	"screen.paused.title": "Pausa",
+	"screen.paused.body": "{score} de {goal} cristais",
+	"screen.paused.hint": "Esc ou Enter para continuar",
+	"screen.won.title": "Você venceu!",
+	"screen.won.body": "{goal} cristais em {time} s",
+	"screen.won.hint": "Enter para jogar de novo",
+	"screen.lost.title": "Fim de jogo",
+	"screen.lost.body": "{score} de {goal} cristais",
+	"screen.lost.hint": "Enter para tentar de novo"
+}

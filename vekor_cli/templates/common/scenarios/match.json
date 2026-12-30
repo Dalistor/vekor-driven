@@ -1,0 +1,13 @@
+{
+	"about": "The bot starts from the menu, plays a whole match and wins",
+	"seed": 7,
+	"steps": [
+		{ "expect": { "screen": "menu" }, "shot": "menu" },
+		{ "for": 0.5 },
+		{ "tap": "confirm", "for": 0.2, "expect": { "screen": "play", "score": 0, "lives": 3 } },
+		{ "bot": "collector", "until": { "hunters": ">=2" }, "timeout": 20, "shot": "playing" },
+		{ "bot": "collector", "until": { "screen": "over" }, "timeout": 70, "expect": { "result": "won", "score": 25 }, "shot": "won" },
+		{ "for": 0.5 },
+		{ "tap": "confirm", "for": 0.2, "expect": { "screen": "play", "score": 0 } }
+	]
+}

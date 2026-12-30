@@ -1,0 +1,1 @@
+return { kind = "model", params = { color = "#ffffff" }, variants = { { color = "#5eead4" }, { color = "#ff5d73" } }, build = function(m, p) m:box({ size = { 0.18, 0.18, 0.18 }, color = p.color, glow = 0.6 }) end }

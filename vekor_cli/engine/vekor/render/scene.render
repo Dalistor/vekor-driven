@@ -1,0 +1,5 @@
+script: "/vekor/render/scene.render_script"
+render_resources {
+  name: "shadow"
+  path: "/vekor/render/shadow.material"
+}

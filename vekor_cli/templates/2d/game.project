@@ -1,0 +1,35 @@
+[project]
+title = {{TITLE}}
+version = 0.1
+custom_resources = /data,/locale,/forged
+
+[bootstrap]
+main_collection = /game/main.collectionc
+render = /builtins/render/default.renderc
+
+[input]
+game_binding = /input/game.input_bindingc
+use_accelerometer = 0
+
+[display]
+width = 1280
+height = 720
+high_dpi = 1
+samples = 4
+vsync = 1
+update_frequency = 0
+
+[script]
+shared_state = 1
+
+[physics]
+type = 2D
+
+[render]
+clear_color_red = 0.071
+clear_color_green = 0.078
+clear_color_blue = 0.133
+
+[vekor]
+max_item_mb = 4
+max_assets_mb = 200

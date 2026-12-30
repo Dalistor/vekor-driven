@@ -1,0 +1,5 @@
+material: "/vekor/render/flat.material"
+vertices: "/vekor/render/empty.buffer"
+primitive_type: PRIMITIVE_TRIANGLES
+position_stream: "position"
+normal_stream: "normal"

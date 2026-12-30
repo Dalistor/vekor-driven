@@ -1,0 +1,48 @@
+-- Score, lives and messages. Only reads the state; every text comes from the locale files.
+local ui = require "vekor.ui"
+local i18n = require "vekor.i18n"
+local state = require "game.state"
+
+local WHITE, DIM, ACCENT, DANGER, PANEL, PLATE = ui.color("#f4f1ea"), ui.color("#b9bccb"), ui.color("#ffd166"), ui.color("#ff5d73"), ui.color("#10121c", 0.82), ui.color("#10121c", 0.6)
+local W, H = 1280, 720
+
+function init(self)
+	local top = { yanchor = gui.ANCHOR_TOP }
+	self.plates = {                                                       -- keeps the numbers readable over any scenery
+		ui.box({ x = 16, y = H - 40, w = 272, h = 48, color = PLATE, pivot = gui.PIVOT_W, xanchor = gui.ANCHOR_LEFT, yanchor = top.yanchor }),
+		ui.box({ x = W / 2, y = H - 40, w = 96, h = 48, color = PLATE, yanchor = top.yanchor }),
+		ui.box({ x = W - 16, y = H - 40, w = 164, h = 48, color = PLATE, pivot = gui.PIVOT_E, xanchor = gui.ANCHOR_RIGHT, yanchor = top.yanchor }),
+	}
+	self.score = ui.text({ x = 32, y = H - 40, size = 30, color = ACCENT, pivot = gui.PIVOT_W, xanchor = gui.ANCHOR_LEFT, yanchor = top.yanchor })
+	self.time = ui.text({ x = W / 2, y = H - 40, size = 34, color = WHITE, yanchor = top.yanchor })
+	self.lives = ui.text({ x = W - 32, y = H - 40, size = 30, color = DANGER, pivot = gui.PIVOT_E, xanchor = gui.ANCHOR_RIGHT, yanchor = top.yanchor })
+	self.panel = ui.box({ x = W / 2, y = H / 2, w = 760, h = 300, color = PANEL })
+	self.title = ui.text({ y = 72, size = 46, color = ACCENT, parent = self.panel })
+	self.body = ui.text({ y = 0, size = 21, color = WHITE, parent = self.panel })
+	self.hint = ui.text({ y = -84, size = 19, color = DIM, parent = self.panel })
+	self.shown = nil
+end
+
+local function show_panel(self, screen, w)
+	gui.set_enabled(self.panel, screen ~= "play")
+	if screen == "play" then return end
+	local key = screen == "over" and w.result or screen
+	gui.set_text(self.title, i18n.t("screen." .. key .. ".title"))
+	gui.set_text(self.body, i18n.t("screen." .. key .. ".body", { goal = w.t.match.goal, seconds = w.t.match.seconds, score = w.score, time = string.format("%.1f", w.clock) }))
+	gui.set_text(self.hint, i18n.t("screen." .. key .. ".hint"))
+	gui.set_scale(self.panel, vmath.vector3(0.94, 0.94, 1))
+	gui.animate(self.panel, "scale", vmath.vector3(1, 1, 1), gui.EASING_OUTBACK, 0.25)
+end
+
+function update(self)
+	local w = state.world
+	if not w then return end
+	local screen = state.flow.current
+	if screen ~= self.shown then self.shown = screen; show_panel(self, screen, w) end
+	for _, n in ipairs({ self.score, self.time, self.lives }) do gui.set_enabled(n, screen ~= "menu") end
+	for _, n in ipairs(self.plates) do gui.set_enabled(n, screen ~= "menu") end
+	gui.set_text(self.score, i18n.t("hud.score", { score = w.score, goal = w.t.match.goal }))
+	gui.set_text(self.time, i18n.t("hud.time", { time = math.ceil(w.time) }))
+	gui.set_text(self.lives, i18n.t("hud.lives", { lives = w.lives }))
+	gui.set_color(self.time, w.time < 10 and DANGER or WHITE)
+end

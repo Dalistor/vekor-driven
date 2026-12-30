@@ -1,0 +1,91 @@
+-- 3D scene: shadows -> sky -> objects -> GUI. Camera and mood come from vekor/render/view.lua
+local view = require "vekor.render.view"
+local environment = require "vekor.render.environment"
+local v3, v4 = vmath.vector3, vmath.vector4
+local COLOR, DEPTH, STENCIL = graphics.BUFFER_TYPE_COLOR0_BIT, graphics.BUFFER_TYPE_DEPTH_BIT, graphics.BUFFER_TYPE_STENCIL_BIT
+
+function init(self)
+	self.world, self.sky, self.gui, self.text = render.predicate({ "world" }), render.predicate({ "sky" }), render.predicate({ "gui" }), render.predicate({ "debug_text" })
+	self.world_c, self.sky_c = render.constant_buffer(), render.constant_buffer()
+	self.clear = { [COLOR] = v4(0, 0, 0, 1), [DEPTH] = 1, [STENCIL] = 0 }
+	self.clear_far = { [COLOR] = v4(1, 1, 1, 1), [DEPTH] = 1 }
+end
+
+local function shadow_target(self, size)
+	if self.shadow_size == size then return self.shadow end
+	if self.shadow then render.delete_render_target(self.shadow); self.shadow = nil end
+	self.shadow_size = size
+	if size > 0 then
+		self.shadow = render.render_target({
+			[COLOR] = { format = graphics.TEXTURE_FORMAT_RGBA, width = size, height = size, min_filter = graphics.TEXTURE_FILTER_NEAREST, mag_filter = graphics.TEXTURE_FILTER_NEAREST, u_wrap = graphics.TEXTURE_WRAP_CLAMP_TO_EDGE, v_wrap = graphics.TEXTURE_WRAP_CLAMP_TO_EDGE },
+			[DEPTH] = { format = graphics.TEXTURE_FORMAT_DEPTH, width = size, height = size },
+		})
+	end
+	return self.shadow
+end
+
+local function draw_shadows(self, target, size, sun)
+	local r = view.shadow_range
+	local look = vmath.matrix4_look_at(sun * 100, v3(), v3(0, 1, 0.01))
+	local c = look * v4(view.focus.x, view.focus.y, view.focus.z, 1)
+	local texel = r * 2 / size                                            -- whole texels: the shadows do not shimmer when the camera moves
+	local x, y = math.floor(c.x / texel) * texel, math.floor(c.y / texel) * texel
+	local projection = vmath.matrix4_orthographic(x - r, x + r, y - r, y + r, -c.z - 60, -c.z + 60)
+	render.set_render_target(target)
+	render.set_viewport(0, 0, size, size)
+	render.clear(self.clear_far)
+	render.set_view(look); render.set_projection(projection)
+	render.enable_material("shadow")
+	render.disable_state(graphics.STATE_CULL_FACE)
+	render.draw(self.world, { frustum = projection * look })
+	render.enable_state(graphics.STATE_CULL_FACE)
+	render.disable_material()
+	render.set_render_target(render.RENDER_TARGET_DEFAULT)
+	return projection * look
+end
+
+local function color(v, w) return v4(v.x, v.y, v.z, w or 0) end
+
+function update(self)
+	local width, height = render.get_window_width(), render.get_window_height()
+	if width == 0 or height == 0 then return end
+	local env = view.environment or environment.get("noon")
+	local sun = vmath.normalize(env.sun)
+	render.set_depth_mask(true); render.set_color_mask(true, true, true, true); render.set_stencil_mask(0xff)
+	render.enable_state(graphics.STATE_DEPTH_TEST); render.set_depth_func(graphics.COMPARE_FUNC_LEQUAL)
+	render.enable_state(graphics.STATE_CULL_FACE); render.disable_state(graphics.STATE_BLEND)
+
+	local target = shadow_target(self, view.shadow_size)
+	local w, s = self.world_c, self.sky_c
+	if target then w.mtx_shadow = draw_shadows(self, target, view.shadow_size, sun) end
+
+	render.set_viewport(0, 0, width, height)
+	render.clear(self.clear)
+	local aspect, tangent = width / height, math.tan(view.fov / 2)
+	local right, up, forward = vmath.rotate(view.rotation, v3(1, 0, 0)), vmath.rotate(view.rotation, v3(0, 1, 0)), vmath.rotate(view.rotation, v3(0, 0, -1))
+	for _, c in ipairs({ w, s }) do
+		c.sun_dir, c.sun_color = color(sun, env.shadow), color(env.sun_color, env.exposure)
+		c.horizon, c.zenith = color(env.horizon, env.fog_density), color(env.zenith)
+	end
+	s.cam_right, s.cam_up, s.cam_forward = color(right * tangent * aspect), color(up * tangent), color(forward)
+	s.sky_look = v4(env.clouds, env.stars, view.time % 1000, 0)
+	w.sky_color, w.ground_color, w.cam_pos = color(env.sky, target and 1 / view.shadow_size or 0), color(env.ground), color(view.position)
+
+	render.disable_state(graphics.STATE_DEPTH_TEST); render.set_depth_mask(false); render.disable_state(graphics.STATE_CULL_FACE)
+	render.draw(self.sky, { constants = s })
+	render.enable_state(graphics.STATE_DEPTH_TEST); render.set_depth_mask(true); render.enable_state(graphics.STATE_CULL_FACE)
+
+	local look = vmath.matrix4_look_at(view.position, view.position + forward, up)
+	local projection = vmath.matrix4_perspective(view.fov, aspect, view.near, view.far)
+	render.set_view(look); render.set_projection(projection)
+	if target then render.enable_texture("shadow_map", target, COLOR) end
+	render.draw(self.world, { frustum = projection * look, constants = w })
+	if target then render.disable_texture("shadow_map") end
+
+	render.disable_state(graphics.STATE_DEPTH_TEST); render.disable_state(graphics.STATE_CULL_FACE); render.set_depth_mask(false)
+	render.enable_state(graphics.STATE_BLEND); render.set_blend_func(graphics.BLEND_FACTOR_SRC_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
+	render.set_view(vmath.matrix4()); render.set_projection(vmath.matrix4_orthographic(0, width, 0, height, -1, 1))
+	render.enable_state(graphics.STATE_STENCIL_TEST)
+	render.draw(self.gui); render.draw(self.text)
+	render.disable_state(graphics.STATE_STENCIL_TEST); render.disable_state(graphics.STATE_BLEND); render.set_depth_mask(true)
+end

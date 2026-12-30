@@ -1,0 +1,70 @@
+-- Draws the match in 3D. The arena's x, y become x, -z on the ground. Only reads game/state.lua.
+local forge = require "vekor.forge"
+local objects = require "game.view.objects"
+local environment = require "vekor.render.environment"
+local num = require "vekor.num"
+local view = require "vekor.render.view"
+local state = require "game.state"
+local v3 = vmath.vector3
+
+local function place(x, y, h) return v3(x, h or 0, -y) end
+local COLORS = { gem = "#5eead4", hurt = "#ff5d73" }
+objects.around = function(a) return v3(math.cos(a), 0.7, math.sin(a)) end
+
+function init(self)
+	self.gems = objects.new("gem", place)
+	self.hunters = objects.new("hunter", place)
+	self.eye = v3(0, 13.5, 11.5)
+	view.environment = environment.get(sys.get_config_string("vekor.environment", "dusk"))
+	view.shadow_range, view.fov = 22, math.rad(42)
+end
+
+local function scenery(w)
+	local a = w.t.arena
+	objects.spawn("arena", v3(), { half_width = a.half_width, half_height = a.half_height })
+	-- trees and rocks around the arena; the seed makes each one different
+	for i = 1, 34 do
+		local angle = 2 * math.pi * i / 34
+		local r = 1.28 + 0.16 * ((i * 7) % 5)
+		local id = objects.spawn(i % 3 == 0 and "rock" or "tree", v3(math.cos(angle) * a.half_width * r, 0, math.sin(angle) * a.half_height * r * 1.35), { seed = i % 4 + 1 })
+		go.set_rotation(vmath.quat_rotation_y(i * 2.4), id)
+		go.set_scale(0.85 + (i * 13 % 10) / 20, id)
+	end
+end
+
+local function start(self, w)
+	self.gems.clear(); self.hunters.clear()
+	if not self.player then scenery(w); self.player = objects.spawn("player", v3()); forge.prepare({ "gem", "hunter" }) end
+end
+
+function late_update(self, dt)
+	local w = state.world
+	if not w then return end
+	if self.match ~= state.match then self.match = state.match; start(self, w) end
+	self.time = (self.time or 0) + dt
+	local p, back = w.player, (1 - state.alpha) / 60                      -- between two rules steps, so the movement is smooth at any frame rate
+	local x, y = p.x - p.vx * back, p.y - p.vy * back
+	local speed = math.min(1, math.sqrt(p.vx ^ 2 + p.vy ^ 2) / w.t.player.speed)
+	go.set_position(place(x, y, 0.06 * math.abs(math.sin(self.time * 14)) * speed), self.player)
+	go.set_rotation(vmath.quat_rotation_y(p.facing) * vmath.quat_rotation_z(-speed * 0.14), self.player)   -- leans into the run
+	local blink = p.safe > 0 and math.floor(p.safe * 12) % 2 == 0
+	go.set(msg.url(nil, self.player, "mesh"), "surface", vmath.vector4(0.6, 0.25, 0.35, blink and 0.7 or 0))
+	self.gems.sync(w.gems, dt, function(id, g, age)
+		go.set_position(place(g.x, g.y, 0.75 + 0.12 * math.sin(self.time * 3 + g.id)), id)
+		go.set_rotation(vmath.quat_rotation_y(self.time * 1.8 + g.id), id)
+		go.set_scale(math.min(1, age * 5), id)
+	end)
+	self.hunters.sync(w.hunters, dt, function(id, h, age)
+		local rise = h.wake > 0 and 1 - h.wake / w.t.hunters.wake or 1
+		go.set_position(place(h.x, h.y, (rise - 1) * 1.4), id)
+		go.set_rotation(vmath.quat_rotation_y(age * (rise < 1 and 1.5 or 5)), id)
+	end)
+	for _, e in ipairs(state.events) do if COLORS[e.name] then objects.burst("shard", { color = COLORS[e.name] }, place(e.x, e.y, 0.8), e.name == "gem" and 7 or 14, 1.6) end end
+	state.events = {}
+
+	local f, target = state.feel, v3(x * 0.55, 0, -y * 0.5 + 0.6)
+	self.look = self.look and v3(num.damp(self.look.x, target.x, 5, dt), 0, num.damp(self.look.z, target.z, 5, dt)) or target
+	view.position = self.look + self.eye + v3(f.x, f.y, 0) * 0.5
+	view.rotation = vmath.quat_rotation_x(-math.atan2(self.eye.y, self.eye.z)) * vmath.quat_rotation_z(f.angle * 0.03)
+	view.focus, view.time = self.look, self.time
+end

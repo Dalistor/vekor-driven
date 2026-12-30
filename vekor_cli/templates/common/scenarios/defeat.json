@@ -1,0 +1,13 @@
+{
+	"about": "Movement, pause and defeat: standing still, the hunters win",
+	"seed": 3,
+	"steps": [
+		{ "for": 0.5 },
+		{ "tap": "confirm", "for": 0.1, "expect": { "screen": "play" } },
+		{ "hold": { "right": 1 }, "for": 0.5, "expect": { "x": ">2" } },
+		{ "tap": "pause", "for": 0.1, "expect": { "screen": "paused" }, "shot": "paused" },
+		{ "tap": "pause", "for": 0.1, "expect": { "screen": "play" } },
+		{ "until": { "lives": "<3" }, "timeout": 40, "shot": "hurt" },
+		{ "until": { "screen": "over" }, "timeout": 60, "expect": { "result": "lost" }, "shot": "lost" }
+	]
+}

@@ -1,0 +1,32 @@
+name: "main"
+scale_along_z: 1
+instances {
+  id: "game"
+  prototype: "/game/game.go"
+}
+embedded_instances {
+  id: "view"
+  data: "components {\n"
+  "  id: \"view\"\n"
+  "  component: \"/game/view/view.script\"\n"
+  "}\n"
+  "components {\n"
+  "  id: \"hud\"\n"
+  "  component: \"/game/gui/hud.gui\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"object\"\n"
+  "  type: \"factory\"\n"
+  "  data: \"prototype: \\\"/game/view/object.go\\\"\\n"
+  "\"\n"
+  "}\n"
+  ""
+}
+embedded_instances {
+  id: "sky"
+  data: "components {\n"
+  "  id: \"mesh\"\n"
+  "  component: \"/vekor/render/sky.mesh\"\n"
+  "}\n"
+  ""
+}

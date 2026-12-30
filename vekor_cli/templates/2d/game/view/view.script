@@ -1,0 +1,49 @@
+-- Draws the match seen from above. Only reads game/state.lua.
+local forge = require "vekor.forge"
+local objects = require "game.view.objects"
+local state = require "game.state"
+local v3 = vmath.vector3
+
+local function place(x, y, z) return v3(x, y, z or 0) end
+local COLORS = { gem = "#5eead4", hurt = "#ff5d73" }
+
+function init(self)
+	self.gems = objects.new("gem", function(x, y) return place(x, y, 1) end)
+	self.hunters = objects.new("hunter", function(x, y) return place(x, y, 2) end)
+end
+
+local function start(self, w)
+	self.gems.clear(); self.hunters.clear()
+	if not self.arena then
+		self.arena = objects.spawn("arena", place(0, 0, -5), { half_width = w.t.arena.half_width, half_height = w.t.arena.half_height })
+		self.player = objects.spawn("player", place(0, 0, 3))
+		forge.prepare({ "gem", "hunter" })
+	end
+end
+
+function late_update(self, dt)
+	local w = state.world
+	if not w then return end
+	if self.match ~= state.match then self.match = state.match; start(self, w) end
+	self.time = (self.time or 0) + dt
+	local p, back = w.player, (1 - state.alpha) / 60                      -- between two rules steps, so the movement is smooth at any frame rate
+	go.set_position(place(p.x - p.vx * back, p.y - p.vy * back, 3), self.player)
+	go.set_rotation(vmath.quat_rotation_z(p.facing), self.player)
+	local speed = math.min(1, math.sqrt(p.vx ^ 2 + p.vy ^ 2) / w.t.player.speed)
+	go.set_scale(v3(1 + speed * 0.12, 1 - speed * 0.10, 1), self.player)   -- stretches with the speed
+	local blink = p.safe > 0 and math.floor(p.safe * 12) % 2 == 0
+	go.set(msg.url(nil, self.player, "mesh"), "tint", blink and vmath.vector4(0.35, 0.35, 0.4, 1) or vmath.vector4(1))
+	self.gems.sync(w.gems, dt, function(id, _, age)
+		local pop = math.min(1, age * 5)
+		go.set_scale(pop * (1 + 0.08 * math.sin(self.time * 5 + age)), id)
+	end)
+	self.hunters.sync(w.hunters, dt, function(id, h, age)
+		go.set_rotation(vmath.quat_rotation_z(age * (h.wake > 0 and 1.5 or 4)), id)
+		go.set_scale(h.wake > 0 and 0.4 + 0.6 * (1 - h.wake / w.t.hunters.wake) or 1, id)
+	end)
+	for _, e in ipairs(state.events) do if COLORS[e.name] then objects.burst("shard", { color = COLORS[e.name] }, place(e.x, e.y, 4), e.name == "gem" and 7 or 14, 1.6) end end
+	state.events = {}
+	local f = state.feel
+	go.set_position(v3(f.x * 0.5, 0.95 + f.y * 0.5, 50), "/camera")   -- a little above the center: room for the score
+	go.set_rotation(vmath.quat_rotation_z(f.angle * 0.03), "/camera")
+end

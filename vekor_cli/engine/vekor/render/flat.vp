@@ -1,0 +1,8 @@
+#version 140
+in highp vec4 position;      // high bytes
+in highp vec4 position_low;
+in highp vec4 color;       // 0..255
+out mediump vec4 var_color;
+uniform vs_uniforms { highp mat4 mtx_world; highp mat4 mtx_viewproj; };
+#include "/vekor/render/vertex.glsl"
+void main() { var_color = color / 255.0; gl_Position = mtx_viewproj * (mtx_world * vec4(place(position, position_low), 1.0)); }
