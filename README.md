@@ -53,4 +53,4 @@ Entre na pasta criada, jogue com `vekor run` e abra o seu agente (Claude Code, C
 - [Arquitetura e limites](docs/arquitetura.md)
 - [Ferramentas e skills de modelagem, ambientação e som](docs/ferramentas.md)
 
-A licença deste projeto ainda não foi definida. O Defold tem [licença própria](https://defold.com/license/).
+Licença [MIT](LICENSE). O Defold tem [licença própria](https://defold.com/license/).
