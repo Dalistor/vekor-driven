@@ -5,11 +5,12 @@ import shutil
 import subprocess
 import tempfile
 import zipfile
+from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
 
 PACKAGE = Path(__file__).parent
-IGNORED = {"build", "bundle", ".internal", ".git", ".agents", ".claude", "scenarios", "tests", "design"}
+IGNORED = {"build", "bundle", ".internal", ".git", ".agents", ".claude", ".vekor", "scenarios", "tests", "design"}
 
 
 class VekorError(Exception):
@@ -122,8 +123,27 @@ def bob(root, *args):
     return r.stdout
 
 
+@contextmanager
+def lock(root, name):
+    """One vekor command at a time for this work, also between the agents that share the folder."""
+    try:
+        import fcntl
+    except ImportError:             # Windows
+        yield
+        return
+    (root / "build").mkdir(exist_ok=True)
+    with open(root / f"build/vekor-{name}.lock", "w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+
+
 def build(root, force=False):
     """Debug build, once per version. Returns the version and whether it had to compile."""
+    with lock(root, "build"):
+        return _build(root, force)
+
+
+def _build(root, force):
     from . import forge, versions
     forge.bake(root)
     now = versions.Version(root)

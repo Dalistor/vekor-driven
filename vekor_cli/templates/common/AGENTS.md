@@ -36,4 +36,4 @@ Jogo em Defold (Lua) feito com o vekor-driven. A ideia do jogo está em `design/
 - Se uma verificação falhar duas vezes pela mesma causa, pare e investigue em vez de tentar variações.
 - Diga o que não foi conferido. Som e diversão dependem de uma pessoa.
 
-As skills `vekor-*` detalham cada tarefa: start, feature, art, audio, ambience, feel, ui, playtest, performance, release.
+As skills `vekor-*` detalham cada tarefa: team, start, feature, art, audio, ambience, feel, ui, playtest, performance, release.

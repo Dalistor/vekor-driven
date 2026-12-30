@@ -1,7 +1,13 @@
 # Mudanças
 
-## Ainda sem versão
+## 0.2.0
 
+- `vekor` sem comando abre o chat do vekor, com Claude, Codex ou OpenRouter: conversas salvas, permissões, subagentes, metas e aprovação. Faz parte do vekor e não depende de outro harness. Conversas, contratos e specs ficam em `.vekor/`, no jogo; preferências e chave, em `~/.config/vekor/`.
+- Aviso de versão nova no topo do chat; `/upgrade` instala. Mudanças suas na pasta do vekor nunca são tocadas.
+- Logo própria (`docs/brand/`), que se monta na abertura do chat.
+- Time de subagentes (`vekor-team`): seis papéis com arquivos próprios. Skills `$spec`, `$run`, `$roadmap`, `$check` e `$goal` feitas para jogos.
+- Contratos em que cada regra diz qual teste ou cenário a comprova; `vekor contracts` confere.
+- Vários agentes podem compilar ao mesmo tempo: um espera o outro. Na cópia de um subagente, nenhuma versão é numerada.
 - Versionamento automático: cada mudança no jogo ganha um número (`0.1.1`, `0.1.2`…) e é compilada uma vez só. `vekor versions` mostra o histórico, guardado em `versions.jsonl`.
 - A compilação olha o conteúdo dos arquivos, não a data: salvar sem mudar nada, ou mexer em notas e testes, não compila de novo.
 - `forge.unload` devolve a memória de um item; `forge.bytes` diz quanto está carregado.

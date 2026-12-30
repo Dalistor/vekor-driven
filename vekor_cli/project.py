@@ -6,6 +6,7 @@ import re
 import shutil
 from pathlib import Path
 
+from . import workspace
 from .defold import PACKAGE, VekorError
 
 TEXT = {".project", ".json", ".md"}
@@ -55,6 +56,7 @@ def new(title, template, parent):
             p.write_text(text.replace("{{TITLE}}", title), encoding="utf-8")
     _install_engine(root)
     _install_skills(root)
+    workspace.prepare(root)
     return root
 
 
@@ -72,3 +74,4 @@ def upgrade(root, force=False):
         raise VekorError("Arquivos de vekor/ foram alterados neste jogo e seriam perdidos:\n  " + "\n  ".join(changed) + "\nLeve as mudanças para game/ ou use --force.")
     _install_engine(root)
     _install_skills(root)
+    workspace.prepare(root)

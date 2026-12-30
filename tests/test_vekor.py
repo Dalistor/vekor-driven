@@ -5,12 +5,13 @@ import re
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 import unittest
 import zlib
 from pathlib import Path
 
-from vekor_cli import check, defold, forge, glb, licenses, luatest, project, versions
+from vekor_cli import check, contracts, defold, forge, glb, licenses, luatest, project, versions, workspace
 
 SHAPES = {
     "box": "m:box({ size = { 1, 2, 3 } })",
@@ -244,6 +245,63 @@ class Versions(Game):
         with tempfile.TemporaryDirectory() as other:
             copy = shutil.copytree(self.root, Path(other) / "copy", ignore=shutil.ignore_patterns("build"))
             self.assertEqual(versions.Version(copy).id, versions.Version(self.root).id)
+
+
+class Chat(Game):
+    def contract(self, version, status, rules):
+        folder = self.root / ".vekor/contracts/match"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / f"v{version:03d}.json").write_text(json.dumps({"id": "match", "version": version, "title": "Match", "status": status, "rules": rules}))
+
+    def test_a_new_game_is_ready_for_the_chat(self):
+        self.assertIn("vekor-team", (self.root / "AGENTS.md").read_text())
+        self.assertIn("/.vekor", (self.root / ".defignore").read_text().splitlines())
+        self.assertTrue((self.root / ".vekor/workspace.json").exists())
+        self.assertFalse((self.root / ".claude/skills/spec").exists(), "outside the chat, `spec` belongs to the user")
+
+    def test_preparing_again_changes_nothing(self):
+        names = ("AGENTS.md", ".gitignore", ".defignore", ".vekor/workspace.json")
+        before = [(self.root / n).read_text() for n in names]
+        workspace.prepare(self.root)
+        self.assertEqual(before, [(self.root / n).read_text() for n in names])
+
+    def test_rules_are_proved_by_tests(self):
+        (self.root / "tests/broken.lua").write_text("local T = {}\nfunction T.never_works(t) t.ok(false) end\nreturn T\n")
+        rule = lambda name, *proof: {"id": name, "description": name, "proof": list(proof)}
+        self.contract(1, "approved", [rule("A", "test:same_seed_same_match"), rule("B", "test:never_works"), rule("C", "test:not_written"), rule("D"),
+                                      rule("E", "test:same_seed_same_match", "person: looks good")])
+        self.contract(2, "draft", [rule("Z", "test:same_seed_same_match")])
+        (_, rows), = contracts.report(self.root)
+        self.assertEqual({r[0]: r[2] for r in rows}, {"A": "proved", "B": "failed", "C": "missing", "D": "missing", "E": "person"}, "the approved version counts, not the draft")
+
+    def test_the_copy_of_a_subagent_numbers_no_version(self):
+        with tempfile.TemporaryDirectory() as other:
+            copy = Path(shutil.copytree(self.root, Path(other) / "copy", ignore=shutil.ignore_patterns("build")))
+            (copy / ".git").write_text("gitdir: elsewhere")
+            versions.Version(copy).save()
+            self.assertEqual(versions.history(copy), versions.history(self.root))
+
+    def test_owners_do_not_share_files(self):
+        text = (project.PACKAGE / "skills/vekor-team/SKILL.md").read_text(encoding="utf-8")
+        rows = re.findall(r"^\| \[(\w+)\]\((references/\w+\.md)\) \|[^|]*\| (.*) \|$", text, re.M)
+        self.assertEqual(len(rows), 6)
+        owned = [g for _, _, cell in rows for g in re.findall(r"`([^`]+)`", cell)]
+        self.assertEqual(len(owned), len(set(owned)))
+        for name, sheet, _ in rows:
+            self.assertTrue((project.PACKAGE / "skills/vekor-team" / sheet).exists(), name)
+
+
+class Separate(unittest.TestCase):
+    def test_vekor_stands_alone(self):
+        """The chat is part of vekor: no other harness is needed, named or looked for."""
+        for path in project.PACKAGE.rglob("*"):
+            if path.is_file() and path.suffix in (".py", ".md", ".json", ".lua", ".script"):
+                self.assertNotIn("centaur", path.read_text(encoding="utf-8").lower(), path)
+
+    def test_skills_of_the_chat_point_to_files_that_exist(self):
+        for path in (project.PACKAGE / "skills").rglob("*.md"):
+            for target in re.findall(r"\]\(([^)#:<>\s]+\.md)\)", path.read_text(encoding="utf-8")):
+                self.assertTrue((path.parent / target).exists(), f"{path}: {target}")
 
 
 class Skills(unittest.TestCase):

@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import defold, glb
-from .defold import VekorError
+from .defold import lock, VekorError
 
 ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 
@@ -40,9 +40,12 @@ def info(root, name, detail=1, params=()):
 
 def bake(root):
     """Leaves /forged and recipes/index.lua ready for the game. Does nothing when no recipe changed."""
-    folder = root / "recipes"
-    if not folder.exists():
-        return
+    if (root / "recipes").exists():
+        with lock(root, "forge"):
+            _bake(root, root / "recipes")
+
+
+def _bake(root, folder):
     names = recipes(root)
     models, sounds = ({p.stem for p in (folder / k).glob("*.lua")} for k in ("models", "sounds"))
     if models & sounds:

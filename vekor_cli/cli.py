@@ -6,7 +6,7 @@ import subprocess
 import sys
 import time
 
-from . import __version__, check, defold, docs, forge, licenses, luatest, play, project, versions
+from . import __version__, check, contracts, defold, docs, forge, licenses, luatest, play, project, versions, workspace
 
 PLATFORMS = {"windows": "x86_64-win32", "linux": "x86_64-linux", "macos": "arm64-macos", "web": "wasm-web", "android": "armv7-android", "ios": "arm64-ios"}
 
@@ -46,7 +46,23 @@ def show_reports(reports):
 
 def cmd_new(a):
     root = project.new(a.name, a.template, a.dir)
-    print(f"Jogo criado em {root}\n\n  cd '{root}'\n  vekor run       joga\n  vekor verify    confere tudo\n\nCom a IA: abra o seu agente nessa pasta e peça '/vekor-start' para definir o jogo.")
+    print(f"Jogo criado em {root}\n\n  cd '{root}'\n  vekor           abre o chat; peça '$vekor-start' para definir o jogo\n  vekor run       joga\n  vekor verify    confere tudo")
+
+
+def cmd_chat(a):
+    return workspace.open_chat(defold.project_root(a.path), [o for o in a.options if o != "--"])
+
+
+def cmd_contracts(a):
+    words = {"proved": "comprovada", "failed": "FALHOU", "missing": "SEM PROVA", "person": "depende de uma pessoa"}
+    found = contracts.report(defold.project_root())
+    if not found:
+        print("Nenhum contrato ainda. No chat, use '$spec' para criar o primeiro.")
+    for c, rows in found:
+        print(f"{c.get('id')} v{c.get('version', '?')} · {c.get('title', '')} [{'aprovado' if c.get('status') == 'approved' else 'rascunho' if c.get('status') == 'draft' else c.get('status')}]")
+        for rule, text, state, detail in rows:
+            print(f"  {rule:8} {words[state]:22} {text}" + (f"\n{'':12}{detail}" if detail else ""))
+    return all(state in ("proved", "person") for c, rows in found for _, _, state, _ in rows)
 
 
 def cmd_doctor(a):
@@ -64,6 +80,8 @@ def cmd_doctor(a):
     for name, use, need in (("Xvfb", "vekor play", True), ("ffmpeg", "capturas", True), ("blender", "modelagem complexa (opcional)", False)):
         found = shutil.which(name)
         rows.append((name, f"{found} ({use})" if found else f"não encontrado ({use})", bool(found) or not need))
+    found = [name for name in ("claude", "codex") if shutil.which(name)]
+    rows.append(("chat", ("IA disponível: " + ", ".join(found) if found else "sem Claude nem Codex instalados") + "; OpenRouter funciona com uma chave", True))
     if shutil.which("blender"):
         r = subprocess.run(["blender", "-b", "--factory-startup", "--python-expr", "import numpy"], capture_output=True, text=True, timeout=60)
         if "No module named" in r.stdout + r.stderr:
@@ -204,7 +222,7 @@ def cmd_upgrade(a):
 def parser():
     p = argparse.ArgumentParser(prog="vekor", description="Cria jogos com IA sobre o Defold.")
     p.add_argument("--version", action="version", version=__version__)
-    sub = p.add_subparsers(dest="command", required=True, metavar="comando")
+    sub = p.add_subparsers(dest="command", metavar="comando", help="sem comando: abre o chat do jogo")
 
     def add(group, name, fn, help):
         c = group.add_parser(name, help=help, description=help)
@@ -215,6 +233,10 @@ def parser():
     c.add_argument("name")
     c.add_argument("--template", choices=["2d", "3d"], default="3d")
     c.add_argument("--dir", default=".", help="pasta onde criar")
+    c = add(sub, "chat", cmd_chat, "abre o chat do jogo, com o time de agentes")
+    c.add_argument("path", nargs="?", default=".")
+    c.add_argument("options", nargs=argparse.REMAINDER, help="opções do chat, depois de -- (por exemplo --backend claude)")
+    add(sub, "contracts", cmd_contracts, "confere cada regra dos contratos")
     add(sub, "doctor", cmd_doctor, "confere o que está instalado")
     c = add(sub, "build", cmd_build, "compila")
     c.add_argument("--force", action="store_true")
@@ -267,6 +289,8 @@ def parser():
 
 def main(argv=None):
     a = parser().parse_args(argv)
+    if not a.command:
+        a.fn, a.path, a.options = cmd_chat, ".", []
     try:
         return 1 if a.fn(a) is False else 0
     except defold.VekorError as e:

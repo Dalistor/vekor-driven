@@ -76,7 +76,8 @@ class Version:
 
     def save(self):
         previous = self.root / "build/vekor.version.json"
-        if self.new:
+        # the copy where a subagent works (a Git worktree) numbers nothing: the version is born when its work is put together
+        if self.new and not (self.root / ".git").is_file():
             line = {"version": self.number, "date": datetime.now().astimezone().isoformat(timespec="seconds"), "id": self.id}
             if previous.exists():
                 old = json.loads(previous.read_text(encoding="utf-8"))
