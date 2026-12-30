@@ -35,14 +35,14 @@ def _picture(display, size, path):
     return r.returncode == 0
 
 
-def play(root, path, config=()):
+def play(root, path, config=(), version=None):
     """Runs one scenario and returns its report as a dictionary."""
     scenario = json.loads(path.read_text(encoding="utf-8"))
     out = root / "build/play" / path.stem
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     size = scenario.get("size", [1280, 720])
-    report = {"scenario": path.stem, "ok": False, "failures": [], "errors": [], "shots": []}
+    report = {"scenario": path.stem, "version": version, "ok": False, "failures": [], "errors": [], "shots": []}
     started, limit = time.time(), scenario.get("limit", 120)
     # the engine keeps the first value of a repeated option: the ones from the command line come first
     options = [*config, f"vekor.scenario={path.resolve()}", f"vekor.out={out}", f"display.width={size[0]}", f"display.height={size[1]}",
@@ -96,6 +96,6 @@ def run(root, names=(), config=()):
     for p in paths:
         if not p.exists():
             raise defold.VekorError(f"Cenário não encontrado: {p.relative_to(root)}")
-    defold.build(root)
+    version, _ = defold.build(root)
     with ThreadPoolExecutor(max(1, min(4, (os.cpu_count() or 2) // 3))) as pool:
-        return list(pool.map(lambda p: play(root, p, config), paths))
+        return list(pool.map(lambda p: play(root, p, config, version), paths))

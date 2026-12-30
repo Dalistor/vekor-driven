@@ -1,5 +1,4 @@
 """Finds the installed Defold and runs what comes inside it: Bob (the builder), the engine, LuaJIT and the glTF validator."""
-import hashlib
 import os
 import platform
 import shutil
@@ -110,14 +109,6 @@ def files(root, *suffixes):
                 yield Path(folder) / n
 
 
-def _fingerprint(root, extra):
-    h = hashlib.sha256(f"{extra}{install()[1]}".encode())
-    for p in files(root):
-        s = p.stat()
-        h.update(f"{p}{s.st_mtime_ns}{s.st_size}".encode())
-    return h.hexdigest()
-
-
 def bob(root, *args):
     _, jar, java = install()
     for _ in range(4):
@@ -132,16 +123,19 @@ def bob(root, *args):
 
 
 def build(root, force=False):
-    """Debug build. Skips the work when no file changed. Returns True when it compiled."""
-    from . import forge
+    """Debug build, once per version. Returns the version and whether it had to compile."""
+    from . import forge, versions
     forge.bake(root)
-    stamp, mark = root / "build/vekor.stamp", _fingerprint(root, "debug")
-    if not force and stamp.exists() and stamp.read_text() == mark and (root / "build/default/game.projectc").exists():
-        return False
+    now = versions.Version(root)
+    stamp, mark = root / "build/vekor.stamp", f"debug {now.number} {now.build} {install()[1]}"
+    if not force and not now.new and stamp.exists() and stamp.read_text() == mark and (root / "build/default/game.projectc").exists():
+        return now.number, False
+    stamp.unlink(missing_ok=True)       # a build that stops halfway is never taken for a good one
     steps = ["resolve"] if "dependencies" in (root / "game.project").read_text() else []
-    bob(root, "--archive", "--variant", "debug", *steps, "build")
+    bob(root, "--archive", "--variant", "debug", *now.settings(), *steps, "build")
+    now.save()
     stamp.write_text(mark)
-    return True
+    return now.number, True
 
 
 def engine(root):

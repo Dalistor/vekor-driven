@@ -33,6 +33,7 @@ Entre na pasta criada, jogue com `vekor run` e abra o seu agente (Claude Code, C
 | Comando | O que faz |
 | --- | --- |
 | `vekor new`, `run`, `build` | Cria, abre e compila |
+| `vekor versions` | Histórico das versões, numeradas sozinhas a cada mudança |
 | `vekor check` | Acha erros sem abrir o jogo |
 | `vekor test` | Testa as regras em menos de um segundo |
 | `vekor play` | Joga os cenários sozinho e tira fotos |

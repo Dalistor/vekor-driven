@@ -6,7 +6,7 @@ description: Prepara a versão para distribuir: conferência final, créditos, �
 # Lançar
 
 1. `vekor verify` sem falhas e capturas conferidas.
-2. `game.project`: título, versão e ícone. Troque o nome do modelo onde sobrar.
+2. `game.project`: título, ícone e começo da versão (`0.1`, `1.0`); o último número é automático, veja em `vekor versions`. Para Android, aumente também `version_code` a cada envio. Troque o nome do modelo onde sobrar.
 3. `vekor assets credits`: ponha os créditos obrigatórios em uma tela do jogo. Confirme a licença de cada ferramenta de IA usada.
 4. `vekor bundle linux`, `windows`, `web`, `macos`, `android` ou `ios`. Android e iOS pedem assinatura: o usuário informa as chaves, nunca você.
 5. Teste o pacote na plataforma de destino. Um pacote gerado não é um pacote testado: diga o que não foi conferido.

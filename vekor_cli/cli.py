@@ -6,7 +6,7 @@ import subprocess
 import sys
 import time
 
-from . import __version__, check, defold, docs, forge, licenses, luatest, play, project
+from . import __version__, check, defold, docs, forge, licenses, luatest, play, project, versions
 
 PLATFORMS = {"windows": "x86_64-win32", "linux": "x86_64-linux", "macos": "arm64-macos", "web": "wasm-web", "android": "armv7-android", "ios": "arm64-ios"}
 
@@ -74,13 +74,30 @@ def cmd_doctor(a):
 
 
 def cmd_build(a):
-    print("Compilado" if defold.build(defold.project_root(), a.force) else "Nada mudou desde a última compilação")
+    number, compiled = defold.build(defold.project_root(), a.force)
+    print(f"Versão {number} compilada" if compiled else f"Versão {number}: nada mudou desde a última compilação")
 
 
 def cmd_run(a):
     root = defold.project_root()
-    defold.build(root)
+    number, _ = defold.build(root)
+    print(f"Versão {number}", flush=True)
     return subprocess.run([defold.engine(root), *(f"--config={c}" for c in a.config), str(root / "build/default/game.projectc")], cwd=root).returncode == 0
+
+
+def cmd_versions(a):
+    root = defold.project_root()
+    past, now = versions.history(root), versions.Version(root)
+    for v in past[-a.last:] if a.last > 0 else past:
+        changed = v.get("changed", [])
+        what = f"{len(changed) + v.get('more', 0)} arquivo(s)" if changed else "sem lista de mudanças"      # the first one, or a new copy of the project
+        print(f"{v['version']:10} {v['date'][:16].replace('T', ' ')}  {what}" + ("  <- atual" if v["version"] == now.number else ""))
+        for name in changed if a.files else ():
+            print(f"    {name}")
+        if a.files and v.get("more"):
+            print(f"    e mais {v['more']}")
+    if now.new:
+        print(f"{now.number:10} ainda não compilada")
 
 
 def cmd_check(a):
@@ -118,11 +135,13 @@ def cmd_bundle(a):
         return False
     out = root / "bundle" / a.platform
     out.mkdir(parents=True, exist_ok=True)
+    now = versions.Version(root)
     steps = ["resolve"] if "dependencies" in (root / "game.project").read_text() else []
-    defold.bob(root, "--archive", "--platform", platform, "--architectures", platform, "--variant", "release", "--output", f"build/{a.platform}", "--bundle-output", str(out), *steps, "build", "bundle")
+    defold.bob(root, "--archive", "--platform", platform, "--architectures", platform, "--variant", "release", "--output", f"build/{a.platform}", "--bundle-output", str(out), *now.settings(), *steps, "build", "bundle")
+    now.save()
     (out / "CREDITS.md").write_text(licenses.credits(root) + "\n", encoding="utf-8")
     size = sum(p.stat().st_size for p in out.rglob("*") if p.is_file())
-    print(f"Pronto: {out} ({size / 1e6:.1f} MB)")
+    print(f"Versão {now.number} pronta: {out} ({size / 1e6:.1f} MB)")
 
 
 def cmd_forge_list(a):
@@ -201,6 +220,9 @@ def parser():
     c.add_argument("--force", action="store_true")
     c = add(sub, "run", cmd_run, "compila e abre o jogo")
     c.add_argument("--config", action="append", default=[], metavar="chave=valor")
+    c = add(sub, "versions", cmd_versions, "histórico das versões, numeradas sozinhas a cada mudança")
+    c.add_argument("--last", type=int, default=10, metavar="N", help="quantas mostrar (0: todas)")
+    c.add_argument("--files", action="store_true", help="mostra os arquivos que mudaram")
     add(sub, "check", cmd_check, "procura erros sem abrir o jogo")
     add(sub, "test", cmd_test, "roda os testes das regras")
     c = add(sub, "play", cmd_play, "joga os cenários sozinho e tira fotos")

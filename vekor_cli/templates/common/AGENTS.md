@@ -22,6 +22,7 @@ Jogo em Defold (Lua) feito com o vekor-driven. A ideia do jogo está em `design/
 - `vekor check`: erros de código, referências, textos, licenças e tamanho.
 - `vekor play <cenário>`: joga sozinho e tira fotos em `build/play/`. Abra as fotos.
 - `vekor verify`: tudo acima. Obrigatório antes de dizer que terminou.
+- `vekor versions --files`: versões e o que mudou em cada uma. O número sobe sozinho a cada mudança compilada: não edite `versions.jsonl`; só mude `version` no `game.project` para começar uma fase nova (0.1 → 0.2).
 - `vekor forge preview <receita>`: imagem de um modelo ou som.
 - `vekor docs <termo>`: referência oficial do Defold instalado. Consulte antes de usar uma função de que não tenha certeza.
 

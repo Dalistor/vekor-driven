@@ -1,6 +1,8 @@
 """Tests of the harness itself: python3 -m unittest discover tests (about 20 s, needs Defold)."""
 import json
+import os
 import re
+import shutil
 import struct
 import subprocess
 import tempfile
@@ -8,7 +10,7 @@ import unittest
 import zlib
 from pathlib import Path
 
-from vekor_cli import check, defold, forge, glb, licenses, luatest, project
+from vekor_cli import check, defold, forge, glb, licenses, luatest, project, versions
 
 SHAPES = {
     "box": "m:box({ size = { 1, 2, 3 } })",
@@ -206,6 +208,42 @@ class Upgrade(Game):
             project.upgrade(self.root)
         project.upgrade(self.root, force=True)
         self.assertEqual(project.changed_engine_files(self.root), [])
+
+
+class Versions(Game):
+    """Without Bob, so it stays fast: a save is what follows a build that worked."""
+
+    def release(self):
+        now = versions.Version(self.root)
+        now.save()
+        return now.number
+
+    def test_each_change_gets_one_number(self):
+        script, project_file = self.root / "game/state.lua", self.root / "game.project"
+        original, settings = script.read_text(), project_file.read_text()
+        self.assertEqual(self.release(), "0.1.1")
+        self.assertEqual(self.release(), "0.1.1")
+        os.utime(script)
+        (self.root / "AGENTS.md").write_text("notes")
+        (self.root / "tests/extra.lua").write_text("return {}")
+        self.assertEqual(self.release(), "0.1.1", "a new date, notes and tests are not a new version")
+        script.write_text(original + "-- new\n")
+        failed = versions.Version(self.root)
+        self.assertEqual((failed.number, failed.new), ("0.1.2", True))
+        self.assertEqual(len(versions.history(self.root)), 1, "a build that failed leaves no version")
+        self.assertEqual(self.release(), "0.1.2")
+        self.assertEqual(versions.history(self.root)[-1]["changed"], ["~ game/state.lua"])
+        script.write_text(original)
+        self.assertEqual(self.release(), "0.1.1", "the same content keeps its number")
+        script.write_text(original + "-- other\n")
+        self.assertEqual(self.release(), "0.1.3")
+        project_file.write_text(settings.replace("version = 0.1", "version = 0.2"))
+        self.assertEqual(self.release(), "0.2.1")
+
+    def test_same_content_elsewhere_is_the_same_version(self):
+        with tempfile.TemporaryDirectory() as other:
+            copy = shutil.copytree(self.root, Path(other) / "copy", ignore=shutil.ignore_patterns("build"))
+            self.assertEqual(versions.Version(copy).id, versions.Version(self.root).id)
 
 
 class Skills(unittest.TestCase):

@@ -2,6 +2,8 @@
 
 ## Ainda sem versão
 
+- Versionamento automático: cada mudança no jogo ganha um número (`0.1.1`, `0.1.2`…) e é compilada uma vez só. `vekor versions` mostra o histórico, guardado em `versions.jsonl`.
+- A compilação olha o conteúdo dos arquivos, não a data: salvar sem mudar nada, ou mexer em notas e testes, não compila de novo.
 - `forge.unload` devolve a memória de um item; `forge.bytes` diz quanto está carregado.
 - Corrigido: as imagens já lidas ficavam na memória até a coleta de lixo do Lua, que não enxerga o tamanho delas.
 - `vekor forge import` guarda até 1024 cores por modelo (antes 256), para não perder o sombreamento gravado nas faces.
