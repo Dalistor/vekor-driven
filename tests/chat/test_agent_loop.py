@@ -10,7 +10,7 @@ import os
 from unittest.mock import patch
 
 from vekor_cli.chat.agent import run_turn, REREAD_NOTE
-from vekor_cli.chat.context import active_messages, estimate_tokens, prune_tool_results, record_spend, spend_label, working_window
+from vekor_cli.chat.context import active_messages, auto_compaction_needed, estimate_tokens, prune_tool_results, record_spend, spend_label, working_window
 from vekor_cli.chat.openrouter import ModelReply
 from vekor_cli.chat.history import ChatStore
 from vekor_cli.chat.terminal import Terminal
@@ -114,6 +114,27 @@ class AgentLoopTests(unittest.TestCase):
         self.chat['messages'] = self.long_history(results=16)
         client.cache_warm = lambda owner: True
         self.assertTrue(prune_tool_results(self.chat, client, active_messages(self.chat), []))
+
+    def test_a_small_cut_never_breaks_a_warm_cache(self):
+        # Acima de 80% da janela, mas quase tudo é texto do modelo: o corte liberaria só ~12%.
+        self.chat['messages'] = (self.long_history(results=6)
+                                 + [{'role': 'assistant', 'content': 'y' * 9000} for _ in range(5)]
+                                 + self.long_history(results=4)[1:])
+        client = Mock(backend='claude', context_windows={'main': 50000})
+        client.cache_warm = lambda owner: True
+        view = active_messages(self.chat)
+        self.assertGreater(estimate_tokens(view), 50000 * .8)
+        self.assertFalse(prune_tool_results(self.chat, client, view, []))
+        self.assertNotIn('tool_pruning', self.chat)
+        self.assertTrue(auto_compaction_needed(self.chat, client, view, []))  # O resumo assume.
+        # Resumo adiado por falha: o corte pequeno é o único alívio.
+        self.chat['compaction_retry_at'] = 60000
+        self.assertTrue(prune_tool_results(self.chat, client, view, []))
+        self.chat.pop('tool_pruning')
+        self.chat.pop('compaction_retry_at')
+        # Cache frio: o histórico será reenviado de qualquer forma, então cortar sai de graça.
+        client.cache_warm = lambda owner: False
+        self.assertTrue(prune_tool_results(self.chat, client, view, []))
 
     def test_large_windows_are_capped_by_the_context_budget(self):
         client = Mock(backend='openrouter', context_windows={'main': 1_000_000, 'small': 32_000, })

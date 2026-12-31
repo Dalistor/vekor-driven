@@ -1,5 +1,9 @@
 # Mudanças
 
+## 0.2.1
+
+- Corrigido: em conversas longas, o chat cortava aos poucos os resultados antigos de ferramentas, e cada corte reenviava o histórico inteiro fora do cache. Com o cache ativo, o corte só acontece quando libera pelo menos 30% do limite; senão, o vekor resume a conversa de uma vez.
+
 ## 0.2.0
 
 - `vekor` sem comando abre o chat do vekor, com Claude, Codex ou OpenRouter: conversas salvas, permissões, subagentes, metas e aprovação. Faz parte do vekor e não depende de outro harness. Conversas, contratos e specs ficam em `.vekor/`, no jogo; preferências e chave, em `~/.config/vekor/`.

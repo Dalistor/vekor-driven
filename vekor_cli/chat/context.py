@@ -631,6 +631,9 @@ def compact_chat(chat, client, cancel_event=None, progress=None, checkpoint=None
 
 CACHE_SECONDS = 300
 PRUNE_COLD, PRUNE_WARM = .4, .8
+# Share of the window a cut must free. With a warm cache each cut resends the whole conversation
+# uncached, so a small one only buys a few steps before the next; the summary frees far more at that price.
+FREED_COLD, FREED_WARM = .05, .3
 
 
 def cache_warm(chat, client):
@@ -653,13 +656,15 @@ def prune_tool_results(chat, client, payload, definitions):
     Pruning rewrites old messages, so the provider reprocesses the conversation without its
     cache (and the native session restarts with the whole history). With a cold cache that
     price is already being paid, so pruning starts early; with a warm one it waits until the
-    next step would be the AI summary. The boundary only moves in large steps.
+    next step would be the AI summary, and only replaces it when the cut frees a large share.
+    While a failed summary is deferred, a small cut is still the only relief available.
     """
     if os.environ.get('VEKOR_AUTOCOMPACT', '1').lower() in ('0', 'false', 'off'):
         return False
     usage = current_context_usage(chat, client)
     limit = working_window(client, usage.get('model') or chat['model'], chat['model'])
-    threshold = PRUNE_WARM if cache_warm(chat, client) else PRUNE_COLD
+    warm = cache_warm(chat, client)
+    threshold = PRUNE_WARM if warm else PRUNE_COLD
     if not limit or context_used(chat, usage, payload, definitions) < limit * threshold:
         return False
     messages, state = chat['messages'], compaction_state(chat)
@@ -672,7 +677,7 @@ def prune_tool_results(chat, client, payload, definitions):
             kept += estimate_tokens(messages[boundary].get('content') or '')
     freed = sum(estimate_tokens(message.get('content')) - estimate_tokens(pruned_result(message).get('content'))
                 for message in messages[start:boundary] if pruned_result(message) is not message)
-    if freed < limit * .05:
+    if freed < limit * (FREED_WARM if warm and not chat.get('compaction_retry_at') else FREED_COLD):
         return False
     chat['tool_pruning'] = {'through': boundary}
     return True
